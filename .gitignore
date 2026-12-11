@@ -1,0 +1,30 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+*.dpapi
+*.key
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Large local voice models & rendered video exports
+models/
+vizor-feed/videos/
+*.onnx
+*.bin
+*.gguf
+*.mp4
+*.webm
+*.mov
+
+# Backups & OS junk
+*.bak
+*.bak-*
+.DS_Store
+Thumbs.db
+desktop.ini

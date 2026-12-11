@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIZOR FEED · 弹出式全息信息屏</title>
+<style>
+@font-face{font-family:"VIZOR UI";font-weight:100 500;src:url(data:font/woff;base64,__FONT_MEDIUM__) format("woff")}
+@font-face{font-family:"VIZOR UI";font-weight:600 900;src:url(data:font/woff;base64,__FONT_BOLD__) format("woff")}
+:root{--red:#e04a3a;--ink:#474c53;--ink3:#868d95;--paper:#f1f4f7}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1013;font-family:"VIZOR UI","Segoe UI",sans-serif;color:#dfe4e9}
+#bg{position:fixed;inset:0}
+#bg.checker{background:#2a2e33 repeating-conic-gradient(#30353a 0 25%,#262a2e 0 50%) 0 0/32px 32px}
+#bg.green{background:#00ff00}
+#bg.black{background:#000}
+#bg video{width:100%;height:100%;object-fit:cover;display:block}
+#view{position:fixed;inset:0;overflow:hidden;cursor:grab}
+#cv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block}
+#ui{position:fixed;left:16px;bottom:16px;width:330px;padding:14px 16px;background:rgba(14,17,20,.86);border:1px solid #3a4046;font-size:12px;letter-spacing:.08em;z-index:5}
+#ui h1{margin:0 0 10px;font-size:13px;letter-spacing:.24em;color:#fff;font-weight:700;display:flex;align-items:center;gap:8px}
+#ui h1 i{width:8px;height:8px;background:var(--red);display:block}
+#ui .row{display:flex;align-items:center;gap:8px;margin:7px 0}
+#ui .row label{width:64px;color:#9aa3ac;flex:none}
+#ui input[type=range]{flex:1;accent-color:var(--red)}
+#ui input[type=text]{flex:1;background:#1b2025;border:1px solid #3a4046;color:#e8ecf0;padding:4px 6px;font:inherit;letter-spacing:.06em}
+#ui button{background:#2a3036;border:1px solid #444b52;color:#e8ecf0;padding:5px 9px;font:inherit;letter-spacing:.12em;cursor:pointer}
+#ui button.on{background:var(--red);border-color:var(--red);color:#fff}
+#ui .seg{display:flex;gap:4px;flex-wrap:wrap}
+#ui .tl{display:flex;align-items:center;gap:8px;margin-top:10px}
+#ui .tl input{flex:1;accent-color:var(--red)}
+#ui .hint{color:#7c858e;font-size:11px;line-height:1.5;margin-top:8px;letter-spacing:.04em}
+#ui.min > :not(h1){display:none}
+body.export #ui{display:none}
+</style>
+</head>
+<body>
+<div id="bg" class="checker"></div>
+<div id="view"><canvas id="cv" width="1920" height="1080"></canvas></div>
+<div id="ui">
+  <h1><i></i>VIZOR FEED <span style="margin-left:auto;cursor:pointer;color:#9aa3ac" id="fold">—</span></h1>
+  <div class="row"><label>播放</label><div class="seg"><button id="play">▶ 播放</button><button id="loop" class="on">循环</button></div></div>
+  <div class="row"><label>样式</label><div class="seg"><button data-mode="tilt" class="on">透视</button><button data-mode="flat">正面</button></div></div>
+  <div class="row"><label>背景</label><div class="seg"><button data-bg="checker" class="on">透明</button><button data-bg="green">绿幕</button><button data-bg="black">黑</button><button id="vid">本地视频…</button></div></div>
+  <div class="row"><label>左右转</label><input type="range" id="ry" min="-40" max="40" value="-22"></div>
+  <div class="row"><label>上下倾</label><input type="range" id="rx" min="-20" max="20" value="6"></div>
+  <div class="row"><label>大小</label><input type="range" id="sc" min="30" max="110" value="76"></div>
+  <div class="row"><label>标题</label><input type="text" data-k="feed"></div>
+  <div class="row"><label>地点</label><input type="text" data-k="place"></div>
+  <div class="row"><label>目标</label><input type="text" data-k="target"></div>
+  <div class="row"><label>卡片</label><input type="text" data-k="card"></div>
+  <div class="tl"><span id="tc">00.0</span><input type="range" id="tl" min="0" max="1000" value="0"></div>
+  <div class="hint">拖动画面可以移动信息屏。载入自己拍的视频可以预览叠加效果；正式合成请用压缩包里的透明视频。</div>
+  <input type="file" id="file" accept="video/*" hidden>
+</div>
+<script>__FEED_JS__</script>
+<script>
+(function () {
+  var F = VizorFeed, cv = document.getElementById('cv');
+  F.setImage('__CARD_IMG__');
+  var q = new URLSearchParams(location.search), $ = function (s) { return document.querySelector(s); };
+  var st = { mode: q.get('mode') || 'tilt', t: 0, playing: q.get('export') !== '1', loop: true, t0: performance.now(), px: 0, py: 0 };
+  if (q.get('export') === '1') document.body.classList.add('export');
+  Object.keys(F.TXT).forEach(function (k) { if (q.get(k)) F.TXT[k] = q.get(k); });
+  document.querySelectorAll('[data-k]').forEach(function (el) { var k = el.dataset.k; el.value = F.TXT[k]; el.oninput = function () { F.TXT[k] = el.value || ' '; }; });
+  function rig() {
+    var tilt = st.mode === 'tilt';
+    return { ry: tilt ? +$('#ry').value : 0, rx: tilt ? +$('#rx').value : 0, sway: tilt, scale: +$('#sc').value / 100, ox: st.px, oy: st.py };
+  }
+  function fit() { var k = Math.min(innerWidth / 1920, innerHeight / 1080); cv.style.width = 1920 * k + 'px'; cv.style.height = 1080 * k + 'px'; return k; }
+  var K = fit(); addEventListener('resize', function () { K = fit(); });
+  function draw() { F.compose(cv, st.t, rig()); $('#tc').textContent = st.t.toFixed(1).padStart(4, '0'); $('#tl').value = Math.round(st.t / F.DUR * 1000); }
+  function tick(now) {
+    if (st.playing) {
+      st.t = (now - st.t0) / 1000;
+      if (st.t >= F.DUR) { if (st.loop) { st.t0 = now; st.t = 0; } else { st.t = F.DUR; st.playing = false; } }
+    }
+    draw(); requestAnimationFrame(tick);
+  }
+  $('#play').onclick = function () { st.t0 = performance.now() - (st.t >= F.DUR ? 0 : st.t) * 1000; st.playing = !st.playing; this.textContent = st.playing ? '❚❚ 暂停' : '▶ 播放'; };
+  $('#loop').onclick = function () { st.loop = !st.loop; this.classList.toggle('on', st.loop); };
+  $('#tl').oninput = function () { st.playing = false; $('#play').textContent = '▶ 播放'; st.t = this.value / 1000 * F.DUR; };
+  document.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = function () { st.mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+  document.querySelectorAll('[data-bg]').forEach(function (b) { b.onclick = function () { var bg = $('#bg'); bg.innerHTML = ''; bg.className = b.dataset.bg; document.querySelectorAll('[data-bg],#vid').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+  $('#vid').onclick = function () { $('#file').click(); };
+  $('#file').onchange = function () {
+    var f = this.files[0]; if (!f) return;
+    var v = document.createElement('video'); v.src = URL.createObjectURL(f); v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true;
+    var bg = $('#bg'); bg.className = ''; bg.innerHTML = ''; bg.appendChild(v); v.play();
+    document.querySelectorAll('[data-bg],#vid').forEach(function (x) { x.classList.toggle('on', x.id === 'vid'); });
+  };
+  $('#fold').onclick = function () { $('#ui').classList.toggle('min'); };
+  var drag = null;
+  $('#view').addEventListener('pointerdown', function (e) { drag = [e.clientX - st.px * K, e.clientY - st.py * K]; });
+  addEventListener('pointermove', function (e) { if (drag) { st.px = (e.clientX - drag[0]) / K; st.py = (e.clientY - drag[1]) / K; } });
+  addEventListener('pointerup', function () { drag = null; });
+  if (q.get('mode') === 'flat') document.querySelector('[data-mode=flat]').click();
+  /* export hook: one exact frame, 1920x1080, transparent */
+  window.FEED_AT = function (t, mode) {
+    var r = mode === 'flat' ? { ry: 0, rx: 0, sway: false, scale: 0.76 } : { scale: 0.76 };
+    F.compose(cv, t, r); return cv.toDataURL('image/png');
+  };
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { if (q.get('export') !== '1') requestAnimationFrame(tick); });
+})();
+</script>
+</body>
+</html>

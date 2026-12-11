@@ -1,0 +1,5 @@
+name: jingzhao-voice
+version: 1.0.0
+description: "Full-duplex voice plugin for Hermes: resident local SenseVoice int8 CPU STT + MiniMax Speech 2.8 Turbo streaming 32kHz PCM TTS."
+author: VIZOR Community
+kind: backend

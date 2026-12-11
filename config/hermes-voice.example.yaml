@@ -1,0 +1,37 @@
+# 将以下片段合并到你的 Hermes 配置文件中：
+# - Windows: %LOCALAPPDATA%\hermes\config.yaml (或 %USERPROFILE%\.hermes\config.yaml)
+# - macOS / Linux: ~/.hermes/config.yaml
+
+plugins:
+  enabled:
+    - jingzhao-voice
+
+tts:
+  provider: jingzhao-minimax
+  streaming:
+    min_len: 14
+  jingzhao-minimax:
+    model: speech-2.8-turbo
+    voice_id: male-qn-jingying   # 精英青年音色（可按 MiniMax 音色列表自由替换）
+    speed: 1.12
+    pitch: 0
+    vol: 1.0
+    # base_url: https://api.minimaxi.com/v1/t2a_v2
+
+stt:
+  enabled: true
+  provider: sensevoice
+  streaming: true
+
+voice:
+  record_key: ctrl+b
+  max_recording_seconds: 120
+  auto_tts: false                # 平时文字聊天静音；点「开始语音对话」时 VIZOR 主题会自动临时开启朗读，挂断后自动还原
+  barge_in: true                 # 全双工语音打断：模型播报时开口说话可即时打断
+  beep_enabled: true
+  silence_threshold: 200
+  silence_duration: 1.5
+  stop_phrases:
+    - stop
+    - 结束对话
+    - 停止对话

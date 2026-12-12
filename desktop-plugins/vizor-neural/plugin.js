@@ -311,7 +311,7 @@ function mountField() {
     const vw = window.innerWidth || 1
     let leftEdge = 0
     if (!bus.dormant) {
-      const main = document.querySelector("[data-slot='sidebar-inset']") || document.querySelector('main')
+      const main = getPrimaryChatSurface() || document.querySelector("[data-slot='sidebar-inset']") || document.querySelector('main')
       if (main) {
         const r = main.getBoundingClientRect()
         if (r.width >= 260 && r.left > 0 && r.left < vw * 0.55) leftEdge = Math.round(r.left)
@@ -325,7 +325,7 @@ function mountField() {
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncGeometry) : null
   const bindMainObserver = () => {
     if (!ro) return
-    const main = document.querySelector("[data-slot='sidebar-inset']") || document.querySelector('main')
+    const main = getPrimaryChatSurface() || document.querySelector("[data-slot='sidebar-inset']") || document.querySelector('main')
     if (main && main !== observedMain) {
       if (observedMain) ro.unobserve(observedMain)
       observedMain = main
@@ -784,6 +784,41 @@ function isHudWindow() {
   return document.documentElement.hasAttribute('data-hud-window') || Boolean(document.querySelector('[data-hud-shell]'))
 }
 
+function isPortalShell() {
+  return document.documentElement.getAttribute('data-shell') === 'portal'
+}
+
+function getPrimaryChatSurface() {
+  const nodes = document.querySelectorAll('[data-chat-surface]')
+  let best = null
+  let bestArea = 0
+  for (const n of nodes) {
+    if (n.closest('[data-route-covered]')) continue
+    const r = n.getBoundingClientRect()
+    const area = r.width * r.height
+    if (r.width >= 220 && r.height >= 160 && area > bestArea) {
+      best = n
+      bestArea = area
+    }
+  }
+  return best
+}
+
+function isIntroLanding() {
+  if (isHudWindow()) return false
+  if (document.querySelector("[data-slot='aui_intro']")) return true
+  if (!isPortalShell()) return false
+  if (document.querySelector("[data-overlay-surface][data-page-surface]")) return false
+  const surface = getPrimaryChatSurface()
+  if (!surface) return false
+  if (surface.getAttribute('data-chat-landing') === 'true') return true
+  if (surface.querySelector("[data-slot='aui_response-loading']")) return false
+  const hasMsgs = Boolean(
+    surface.querySelector("[data-slot='aui_assistant-message-root'], .composer-human-message, [data-room-message]")
+  )
+  return !hasMsgs
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    1. INTERACTIVE 3D WEBGL SILK CORE (Drag Orbit + Click Morph + Wheel Zoom)
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -827,12 +862,17 @@ function mountSilkCore() {
     const vh = window.innerHeight || 1
     if (bus.dormant) return { ox: 0, oy: 0 }
 
+    const portal = isPortalShell()
+    const surface = getPrimaryChatSurface()
     const intro = document.querySelector("[data-slot='aui_intro']")
     const thread = document.querySelector("[data-slot='thread']")
     const composer = document.querySelector("[data-slot='composer-surface']")
 
     let cx = vw * 0.5
-    if (intro) {
+    if (portal && surface) {
+      const r = surface.getBoundingClientRect()
+      if (r.width > 120) cx = r.left + r.width * 0.5
+    } else if (intro) {
       const r = intro.getBoundingClientRect()
       if (r.width > 80) cx = r.left + r.width * 0.5
     } else if (composer) {
@@ -846,8 +886,11 @@ function mountSilkCore() {
       }
     }
 
+    const sr = surface?.getBoundingClientRect()
     const tr = thread?.getBoundingClientRect()
-    const topEdge = tr && tr.height >= 200 ? Math.max(34, tr.top) : 38
+    const topEdge = portal && sr && sr.height >= 200
+      ? Math.max(48, sr.top + 38)
+      : tr && tr.height >= 200 ? Math.max(34, tr.top) : 38
     if (bus.voiceCockpit) {
       const cy = topEdge + (vh - topEdge) * 0.39
       return {
@@ -856,7 +899,7 @@ function mountSilkCore() {
       }
     }
     const cr = composer?.getBoundingClientRect()
-    const railReserve = intro && bus.lab.orbit && vw >= 620 ? 56 : 12
+    const railReserve = bus.introVisible && bus.lab.orbit && vw >= 620 ? 56 : 12
     const bottomEdge = cr && cr.top > topEdge + 180 ? cr.top - railReserve : vh - (railReserve + 76)
     const cy = topEdge + (bottomEdge - topEdge) * 0.51
     // Startup hero framing: ~1.35x larger presence (camera Z ~7.15 on fullscreen) to fill the open stage between flanks
@@ -3908,7 +3951,9 @@ function mountStageFrame() {
     mMem.classList.toggle('is-red', heapPct >= 0.85)
     vMem.textContent = `${Math.round(heapPct * 100)}%`
 
-    const sesCount = document.querySelectorAll("[data-slot='sidebar'] .row-hover, [data-sidebar='menu-button']").length
+    const sesCount = document.querySelectorAll(
+      "[data-slot='sidebar'] .row-hover, [data-sidebar='menu-button'], .portal-sidebar [data-session-id], .portal-sidebar a[href*='/session/']"
+    ).length
     const cores = navigator.hardwareConcurrency || 8
     thrEl.textContent = `${pad(Math.max(1, sesCount), 2)} SES · ${cores}C`
 
@@ -4003,11 +4048,22 @@ function mountStageFrame() {
   const measureOpenStageRect = () => {
     const vw = window.innerWidth || 1
     const vh = window.innerHeight || 1
+    const portal = isPortalShell()
+    const composer = document.querySelector("[data-slot='composer-surface']")
+    const cr = composer ? composer.getBoundingClientRect() : null
+
+    if (portal) {
+      const surface = getPrimaryChatSurface()
+      const sr = surface?.getBoundingClientRect()
+      if (sr && sr.width >= 300 && sr.height >= 200) {
+        const top = Math.max(46, sr.top + 38)
+        const bottomInset = cr && cr.top > top + 180 ? Math.max(76, vh - cr.top + 14) : Math.max(92, vh - sr.bottom + 92)
+        return { left: sr.left, width: sr.width, top, bottom: bottomInset }
+      }
+    }
 
     const thread = document.querySelector("[data-slot='thread']")
     const tr = thread?.getBoundingClientRect()
-    const composer = document.querySelector("[data-slot='composer-surface']")
-    const cr = composer ? composer.getBoundingClientRect() : null
     if (tr && tr.width >= 300 && tr.height >= 200) {
       const top = Math.max(34, tr.top)
       const bottomInset = cr && cr.top > top + 180 ? Math.max(76, vh - cr.top + 14) : Math.max(92, vh - tr.bottom + 92)
@@ -6017,18 +6073,22 @@ function mountVoiceCockpit() {
   }
 
   const findEndCallBtn = () => {
+    const pEnd = document.querySelector('.portal-voice-end')
+    if (pEnd) return pEnd
     for (const b of document.querySelectorAll("[data-slot='composer-surface'] button")) {
       const lbl = (b.getAttribute('aria-label') || '').toLowerCase()
       const txt = (b.textContent || '').trim().toLowerCase()
-      if (/end conversation|结束对话|结束语音|结束通话/.test(lbl) || txt === '结束' || txt === 'end') return b
+      if (/end (?:voice )?conversation|结束对话|结束语音|结束通话/.test(lbl) || txt === '结束' || txt === 'end') return b
     }
     return null
   }
 
   const findStartCallBtn = () => {
+    const pTalk = document.querySelector('.portal-composer-talk')
+    if (pTalk) return pTalk
     for (const b of document.querySelectorAll("[data-slot='composer-surface'] button")) {
       const lbl = (b.getAttribute('aria-label') || '').toLowerCase()
-      if (/start voice|开始语音|语音对话|voice conversation/.test(lbl)) return b
+      if (/start voice|talk to|开始语音|语音对话|与.*对话|voice conversation/.test(lbl)) return b
     }
     return null
   }
@@ -6039,7 +6099,7 @@ function mountVoiceCockpit() {
       el.style.width = '100vw'
       return
     }
-    const main = document.querySelector("[data-slot='sidebar-inset']") || document.querySelector('main')
+    const main = getPrimaryChatSurface() || document.querySelector("[data-slot='sidebar-inset']") || document.querySelector('main')
     if (main) {
       const r = main.getBoundingClientRect()
       if (r.width > 200) {
@@ -6234,7 +6294,7 @@ function mountVoiceCockpit() {
   window.addEventListener('keydown', onKey, true)
 
   const ro = new ResizeObserver(() => { if (bus.voiceCockpit) { syncBounds(); bus.pushSilk?.() } })
-  const main = document.querySelector("[data-slot='sidebar-inset']") || document.querySelector('main')
+  const main = getPrimaryChatSurface() || document.querySelector("[data-slot='sidebar-inset']") || document.querySelector('main')
   if (main) ro.observe(main)
   const onResize = () => { if (bus.voiceCockpit) syncBounds() }
   window.addEventListener('resize', onResize, { passive: true })
@@ -11615,6 +11675,348 @@ html[data-vz-grade='obsidian'] #${ISLAND_ID}.is-live .vzmi-shell {
     0 0 24px -6px rgba(240, 62, 70, 0.36),
     inset 0 1px 0 rgba(255, 255, 255, 0.10);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   HERMES 1.0.2 PORTAL SHELL (html[data-shell='portal']) FULL ADAPTATION
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* 1. Keep chat stage transparent so the WebGL2 3D Möbius core & dot field show cleanly */
+html[data-shell='portal'] [data-contrib-shell],
+html[data-shell='portal'] [data-tree-group]:not([data-zone-pane='sessions'], [data-zone-pane='files'], [data-zone-pane='review'], [data-zone-pane^='preview-tile'], [data-zone-page]),
+html[data-shell='portal'] [data-chat-surface],
+html[data-shell='portal'] [data-slot='composer-bounds'],
+html[data-shell='portal'] [data-slot='composer-dock'][data-redesigned-composer]:not([data-popped-out])::before,
+html[data-shell='portal'] [data-slot='aui_sticky-prompt-edge'] {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+/* 2. Anchor Portal landing composer to bottom & suppress default Portal greeting over 3D core */
+html[data-shell='portal'] [data-chat-landing='true'] [data-slot='composer-dock'][data-redesigned-composer]:not([data-popped-out]) {
+  top: auto !important;
+  bottom: 0 !important;
+  translate: -50% 0 !important;
+  width: min(calc(100% - 2.25rem), 960px) !important;
+  padding-top: 0.45rem !important;
+  padding-bottom: 1.05rem !important;
+}
+html[data-shell='portal'] .discovery-landing-greeting {
+  display: none !important;
+}
+html[data-shell='portal'] [data-slot='layout-tree'] {
+  border-color: rgba(18, 22, 28, 0.14) !important;
+  border-radius: 6px !important;
+}
+html[data-shell='portal'] [data-slot='layout-cover']::before,
+html[data-shell='portal'] [data-slot='layout-cover']::after {
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+/* 3. Portal brand & surface tokens — Paper (Leica Crimson #8e0a18 on cool architectural steel-paper) */
+html[data-shell='portal']:not([data-vz-grade='obsidian']):not([data-vz-grade='dim']) {
+  --portal-surface-brand: #8e0a18 !important;
+  --portal-surface-brand-hover: #740814 !important;
+  --portal-surface-brand-selected: rgba(142, 10, 24, 0.12) !important;
+  --portal-text-brand: #8e0a18 !important;
+  --portal-surface-canvas: #e4e8ed !important;
+  --portal-sidebar-background: rgba(228, 232, 237, 0.94) !important;
+  --portal-sidebar-panel-background: rgba(228, 232, 237, 0.94) !important;
+  --portal-page-background: #eef2f5 !important;
+  --portal-page-sidebar-background: #e4e8ed !important;
+  --portal-composer-fill: rgba(255, 255, 255, 0.90) !important;
+  --portal-surface-elevated: #ffffff !important;
+  --portal-surface-floating: #ffffff !important;
+  --portal-stroke-divider: rgba(18, 22, 28, 0.12) !important;
+  --portal-stroke-hairline: rgba(18, 22, 28, 0.12) !important;
+}
+
+/* 4. Portal tokens — Dim studio charcoal */
+html[data-shell='portal'][data-vz-grade='dim'] {
+  --portal-surface-brand: #c93b2e !important;
+  --portal-surface-brand-hover: #e04a3a !important;
+  --portal-surface-brand-selected: rgba(224, 74, 58, 0.18) !important;
+  --portal-text-brand: #e04a3a !important;
+  --portal-surface-canvas: #1c2028 !important;
+  --portal-sidebar-background: rgba(26, 30, 38, 0.95) !important;
+  --portal-sidebar-panel-background: rgba(26, 30, 38, 0.95) !important;
+  --portal-page-background: #20252e !important;
+  --portal-page-sidebar-background: #1a1e26 !important;
+  --portal-composer-fill: rgba(34, 39, 49, 0.92) !important;
+  --portal-surface-elevated: #252b36 !important;
+  --portal-surface-floating: #252b36 !important;
+  --portal-text-primary: #e8ecf2 !important;
+  --portal-text-secondary: rgba(232, 236, 242, 0.76) !important;
+  --portal-text-tertiary: rgba(232, 236, 242, 0.56) !important;
+  --portal-text-quaternary: rgba(232, 236, 242, 0.44) !important;
+  --portal-stroke-divider: rgba(232, 236, 242, 0.10) !important;
+  --portal-stroke-hairline: rgba(232, 236, 242, 0.10) !important;
+}
+
+/* 5. Portal tokens — Obsidian darkroom anodized black */
+html[data-shell='portal'][data-vz-grade='obsidian'] {
+  --portal-surface-tint: transparent !important;
+  --portal-surface-brand: #e04a3a !important;
+  --portal-surface-brand-hover: #c93b2e !important;
+  --portal-surface-brand-selected: rgba(224, 74, 58, 0.20) !important;
+  --portal-text-brand: #ff6b5b !important;
+  --portal-surface-canvas: #0b0d12 !important;
+  --portal-surface-stage: #0d1016 !important;
+  --portal-sidebar-background: rgba(13, 16, 22, 0.95) !important;
+  --portal-sidebar-panel-background: rgba(13, 16, 22, 0.95) !important;
+  --portal-page-background: #0e1118 !important;
+  --portal-page-sidebar-background: #0b0e14 !important;
+  --portal-composer-fill: rgba(16, 20, 27, 0.92) !important;
+  --portal-surface-card: rgba(20, 24, 32, 0.88) !important;
+  --portal-settings-card: rgba(20, 24, 32, 0.88) !important;
+  --portal-surface-collection: rgba(18, 22, 29, 0.86) !important;
+  --portal-surface-elevated: #141821 !important;
+  --portal-surface-floating: #141821 !important;
+  --portal-surface-control: rgba(238, 242, 248, 0.06) !important;
+  --portal-surface-control-hover: rgba(238, 242, 248, 0.11) !important;
+  --portal-surface-control-pressed: rgba(238, 242, 248, 0.16) !important;
+  --portal-surface-field: rgba(238, 242, 248, 0.05) !important;
+  --portal-surface-select: rgba(238, 242, 248, 0.07) !important;
+  --portal-surface-floating-hover: rgba(238, 242, 248, 0.09) !important;
+  --portal-text-primary: #eef2f8 !important;
+  --portal-text-secondary: rgba(238, 242, 248, 0.78) !important;
+  --portal-text-tertiary: rgba(238, 242, 248, 0.58) !important;
+  --portal-text-quaternary: rgba(238, 242, 248, 0.46) !important;
+  --portal-rail-ink: rgba(238, 242, 248, 0.66) !important;
+  --portal-rail-fill-hover: rgba(238, 242, 248, 0.08) !important;
+  --portal-rail-fill-selected: rgba(224, 74, 58, 0.18) !important;
+  --portal-stroke-divider: rgba(238, 242, 248, 0.10) !important;
+  --portal-stroke-hairline: rgba(238, 242, 248, 0.10) !important;
+  --portal-stroke-control: rgba(238, 242, 248, 0.16) !important;
+  --portal-stroke-field: rgba(238, 242, 248, 0.24) !important;
+  --portal-composer-prompt-ink: rgba(238, 242, 248, 0.48) !important;
+  --portal-composer-cta-fill: #e04a3a !important;
+  --portal-composer-cta-ink: #ffffff !important;
+}
+html[data-shell='portal'][data-vz-grade='obsidian'] [data-slot='layout-tree'] {
+  border-color: rgba(238, 242, 248, 0.11) !important;
+}
+html[data-shell='portal'][data-vz-grade='obsidian'] [data-overlay-surface][data-page-surface],
+html[data-shell='portal'][data-vz-grade='obsidian'] [data-overlay-surface][data-page-surface] [data-glass-raised] {
+  background: #0e1118 !important;
+  color: #eef2f8 !important;
+}
+html[data-shell='portal'][data-vz-grade='obsidian'] [data-slot='global-nav'].portal-rail,
+html[data-shell='portal'][data-vz-grade='obsidian'] .portal-sidebar {
+  background: rgba(12, 15, 21, 0.94) !important;
+  color: #eef2f8 !important;
+}
+
+/* 6. Portal Left Rail & Sidebar architectural polish */
+html[data-shell='portal'] [data-slot='global-nav'].portal-rail {
+  background: var(--portal-sidebar-background) !important;
+}
+html[data-shell='portal'] .portal-sidebar {
+  background: var(--portal-sidebar-panel-background) !important;
+  border-right: 1px solid var(--portal-stroke-divider);
+}
+html[data-shell='portal'] .portal-sidebar-wordmark {
+  font-family: "VIZOR UI", "DIN Next LT Pro", Bahnschrift, "HarmonyOS Sans SC", sans-serif !important;
+  letter-spacing: 0.12em !important;
+}
+
+/* 7. Portal Composer ([data-portal-composer]) — VIZOR chamfered optical bar */
+html[data-shell='portal'] [data-portal-composer] [data-slot='composer-surface'] {
+  border: 0 !important;
+  border-radius: 0 !important;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)) !important;
+  padding: 7px 10px 8px 12px !important;
+  background:
+    linear-gradient(to top right, transparent calc(50% - 0.6px), rgba(18, 22, 28, 0.42) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px)) right top / 12px 12px no-repeat,
+    linear-gradient(to top right, transparent calc(50% - 0.6px), rgba(18, 22, 28, 0.42) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px)) left bottom / 12px 12px no-repeat,
+    linear-gradient(180deg, rgba(255, 255, 255, 0.90), rgba(246, 248, 251, 0.86)) !important;
+  box-shadow: inset 0 0 0 1px rgba(18, 22, 28, 0.14), inset 0 1px 0 #ffffff !important;
+  backdrop-filter: blur(20px) saturate(1.2) !important;
+}
+html[data-shell='portal'] [data-portal-composer] [data-slot='composer-surface']:focus-within {
+  box-shadow: inset 0 0 0 1px rgba(142, 10, 24, 0.52), inset 0 1px 0 #ffffff !important;
+}
+html[data-shell='portal'][data-vz-grade='obsidian'] [data-portal-composer] [data-slot='composer-surface'] {
+  background:
+    linear-gradient(to top right, transparent calc(50% - 0.6px), rgba(224, 74, 58, 0.45) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px)) right top / 12px 12px no-repeat,
+    linear-gradient(to top right, transparent calc(50% - 0.6px), rgba(224, 74, 58, 0.45) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px)) left bottom / 12px 12px no-repeat,
+    linear-gradient(180deg, rgba(20, 24, 33, 0.94), rgba(14, 17, 24, 0.94)) !important;
+  box-shadow: inset 0 0 0 1px rgba(238, 242, 248, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+html[data-shell='portal'][data-vz-grade='obsidian'] [data-portal-composer] [data-slot='composer-surface']:focus-within {
+  box-shadow: inset 0 0 0 1px rgba(224, 74, 58, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+html[data-shell='portal'][data-vz-grade='dim'] [data-portal-composer] [data-slot='composer-surface'] {
+  background: linear-gradient(180deg, rgba(36, 42, 52, 0.93), rgba(28, 33, 42, 0.93)) !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 236, 242, 0.14) !important;
+}
+html[data-shell='portal'] .portal-composer-edge {
+  display: none !important;
+}
+html[data-shell='portal'] [data-portal-composer] .portal-composer-send,
+html[data-shell='portal'] [data-portal-composer] .portal-composer-talk,
+html[data-shell='portal'] [data-portal-composer] .portal-composer-stop {
+  border-radius: 0 !important;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%) !important;
+  background: #141619 !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 -2px 0 #8e0a18 !important;
+}
+html[data-shell='portal'] [data-portal-composer] .portal-composer-send:hover:not(:disabled),
+html[data-shell='portal'] [data-portal-composer] .portal-composer-talk:hover:not(:disabled),
+html[data-shell='portal'] [data-portal-composer] .portal-composer-stop:hover:not(:disabled) {
+  background: #8e0a18 !important;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25) !important;
+}
+html[data-shell='portal'][data-vz-grade='obsidian'] [data-portal-composer] .portal-composer-send,
+html[data-shell='portal'][data-vz-grade='obsidian'] [data-portal-composer] .portal-composer-talk,
+html[data-shell='portal'][data-vz-grade='obsidian'] [data-portal-composer] .portal-composer-stop {
+  background: #c93b2e !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 -2px 0 rgba(255, 255, 255, 0.24) !important;
+}
+html[data-shell='portal'][data-vz-grade='obsidian'] [data-portal-composer] .portal-composer-send:hover:not(:disabled),
+html[data-shell='portal'][data-vz-grade='obsidian'] [data-portal-composer] .portal-composer-talk:hover:not(:disabled),
+html[data-shell='portal'][data-vz-grade='obsidian'] [data-portal-composer] .portal-composer-stop:hover:not(:disabled) {
+  background: #e04a3a !important;
+}
+html[data-shell='portal'][data-vz-grade='obsidian'] [data-portal-composer] [data-slot='composer-rich-input'],
+html[data-shell='portal'][data-vz-grade='obsidian'] [data-portal-composer] .portal-composer-body {
+  color: #eef2f8 !important;
+}
+html[data-shell='portal'] [data-slot='portal-voice-strip'] {
+  font-family: "VIZOR UI", "HarmonyOS Sans SC", sans-serif;
+}
+
+/* 8. Floating Portal Control Bar (#vizor-portal-bar) — replaces parked Classic titleBar.center in Hermes 1.0.2 */
+#vizor-portal-bar {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 44;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  background: rgba(244, 246, 249, 0.86);
+  border: 1px solid rgba(18, 22, 28, 0.14);
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+  backdrop-filter: blur(14px) saturate(1.15);
+  box-shadow: 0 6px 20px -12px rgba(18, 22, 28, 0.28);
+  -webkit-app-region: no-drag;
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+html[data-shell='portal'] #vizor-portal-bar.is-vis {
+  display: inline-flex;
+}
+#vizor-portal-bar.is-yielded {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(-8px);
+}
+#vizor-portal-bar .vzpb-mark {
+  display: inline-flex;
+  align-items: center;
+  height: 11px;
+}
+#vizor-portal-bar .vzpb-mark svg {
+  height: 11px;
+  width: auto;
+  display: block;
+}
+#vizor-portal-bar .vzpb-sep {
+  width: 1px;
+  height: 12px;
+  background: rgba(18, 22, 28, 0.16);
+}
+#vizor-portal-bar button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #34383f;
+  font-family: "VIZOR UI", "DIN Next LT Pro", Bahnschrift, "HarmonyOS Sans SC", sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  height: 20px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+#vizor-portal-bar button:hover {
+  background: rgba(18, 22, 28, 0.08);
+  color: #141619;
+}
+#vizor-portal-bar button.is-on {
+  background: #141619;
+  color: #ffffff;
+}
+#vizor-portal-bar .vzpb-dot {
+  width: 5px;
+  height: 5px;
+  background: #8e0a18;
+  display: inline-block;
+}
+#vizor-portal-bar.is-active .vzpb-dot {
+  background: #e04a3a;
+  box-shadow: 0 0 6px rgba(224, 74, 58, 0.75);
+}
+#vizor-portal-bar .vzpb-seg {
+  display: inline-flex;
+  border: 1px solid rgba(18, 22, 28, 0.14);
+}
+#vizor-portal-bar .vzpb-seg button {
+  height: 18px;
+  padding: 0 7px;
+  font-size: 9px;
+}
+#vizor-portal-bar button.vzpb-ico {
+  width: 22px;
+  padding: 0;
+  justify-content: center;
+}
+#vizor-portal-bar button.vzpb-ico svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+}
+html[data-shell='portal'][data-vz-grade='obsidian'] #vizor-portal-bar,
+html[data-shell='portal'][data-vz-grade='dim'] #vizor-portal-bar {
+  background: rgba(14, 17, 24, 0.88);
+  border-color: rgba(238, 242, 248, 0.14);
+  box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.72);
+}
+html[data-shell='portal'][data-vz-grade='obsidian'] #vizor-portal-bar .vzpb-mark-ink,
+html[data-shell='portal'][data-vz-grade='dim'] #vizor-portal-bar .vzpb-mark-ink {
+  fill: #eef2f8;
+}
+html[data-shell='portal'][data-vz-grade='obsidian'] #vizor-portal-bar .vzpb-sep,
+html[data-shell='portal'][data-vz-grade='dim'] #vizor-portal-bar .vzpb-sep {
+  background: rgba(238, 242, 248, 0.16);
+}
+html[data-shell='portal'][data-vz-grade='obsidian'] #vizor-portal-bar button,
+html[data-shell='portal'][data-vz-grade='dim'] #vizor-portal-bar button {
+  color: rgba(238, 242, 248, 0.76);
+}
+html[data-shell='portal'][data-vz-grade='obsidian'] #vizor-portal-bar button:hover,
+html[data-shell='portal'][data-vz-grade='dim'] #vizor-portal-bar button:hover {
+  background: rgba(238, 242, 248, 0.10);
+  color: #ffffff;
+}
+html[data-shell='portal'][data-vz-grade='obsidian'] #vizor-portal-bar button.is-on,
+html[data-shell='portal'][data-vz-grade='dim'] #vizor-portal-bar button.is-on {
+  background: #e04a3a;
+  color: #ffffff;
+}
+html[data-shell='portal'][data-vz-grade='obsidian'] #vizor-portal-bar .vzpb-seg,
+html[data-shell='portal'][data-vz-grade='dim'] #vizor-portal-bar .vzpb-seg {
+  border-color: rgba(238, 242, 248, 0.16);
+}
 /* @@V20-CSS-END */
 `
 
@@ -11834,6 +12236,134 @@ function TitlebarBrand() {
       })
     ]
   })
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   5B. PORTAL FLOATING CONTROL DOCK (Hermes 1.0.2 data-shell='portal')
+   ═══════════════════════════════════════════════════════════════════════════ */
+function mountPortalControlDock() {
+  const BAR_ID = 'vizor-portal-bar'
+  document.getElementById(BAR_ID)?.remove()
+  const el = document.createElement('div')
+  el.id = BAR_ID
+  el.setAttribute('role', 'toolbar')
+  el.setAttribute('aria-label', 'VIZOR Control Bar')
+  el.innerHTML = `
+    <span class="vzpb-mark" aria-label="VIZOR">
+      <svg viewBox="0 0 3074 588"><path class="vzpb-mark-ink" fill="#141619" fill-rule="evenodd" d="M784,22 L784,566 L910,566 L910,118 L1430,118 L1033,466 L1033,566 L2226,566 A114,114 0 0 0 2340,452 L2340,136 A114,114 0 0 0 2226,22 L1774,22 A104,104 0 0 0 1670,126 L1670,392 L1796,392 L1796,118 L2214,118 L2214,466 L1200,466 L1618,118 L1618,22 Z M20,22 L335,566 L422,566 L721,22 L596,22 L385,417 L164,22 Z M2409,22 L2409,566 L2535,566 L2535,358 L2653,358 L2874,566 L3054,566 L2804,358 L2894,358 A104,104 0 0 0 2998,254 L2998,126 A104,104 0 0 0 2894,22 Z M2535,118 L2844,118 A32,32 0 0 1 2876,150 L2876,234 A32,32 0 0 1 2844,266 L2535,266 Z"/><path fill="#C0392B" fill-rule="evenodd" d="M2594,444 L2594,566 L2782,566 L2654,444 Z M1592,221 L1361,407 L1592,407 Z M203,32 L384,357 L557,32 L384,136 Z"/></svg>
+    </span>
+    <span class="vzpb-sep"></span>
+    <button type="button" data-pb="form" title="切换莫比乌斯拓扑形态"><i class="vzpb-dot"></i><span id="vzpb-state">STANDBY</span></button>
+    <span class="vzpb-sep"></span>
+    <span class="vzpb-seg" role="group" aria-label="VIZOR View Mode">
+      <button type="button" data-pb="core">CORE</button>
+      <button type="button" data-pb="off">OFF</button>
+    </span>
+    <button type="button" data-pb="grade" title="切换光学色阶 Paper / Dim / Obsidian (Ctrl+Alt+G)"><span id="vzpb-grade">PAPER</span></button>
+    <button type="button" class="vzpb-ico" data-pb="sound" title="触感微声效"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 6v4h3l3.5 3V3L5.5 6h-3Z"/><path d="M11.5 5.6a3.4 3.4 0 0 1 0 4.8"/></svg></button>
+    <button type="button" class="vzpb-ico" data-pb="cockpit" title="语音座舱 (Ctrl+Alt+V)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 6.5v3M5.2 4v8M8 2.5v11M10.8 4.5v7M13.5 6.5v3"/></svg></button>
+    <button type="button" class="vzpb-ico" data-pb="sleep" title="一键休眠 · 建筑时钟屏保"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 9.8A5.2 5.2 0 0 1 6.2 3.4a5.4 5.4 0 1 0 6.4 6.4Z"/></svg></button>
+    <button type="button" data-pb="cmd" title="VIZOR 命令面板 (Ctrl+Shift+K)">⌘K</button>
+  `
+  document.body.appendChild(el)
+
+  const stateSpan = el.querySelector('#vzpb-state')
+  const gradeSpan = el.querySelector('#vzpb-grade')
+  const btnCore = el.querySelector("[data-pb='core']")
+  const btnOff = el.querySelector("[data-pb='off']")
+  const btnGrade = el.querySelector("[data-pb='grade']")
+  const btnSound = el.querySelector("[data-pb='sound']")
+  const btnCockpit = el.querySelector("[data-pb='cockpit']")
+  const btnSleep = el.querySelector("[data-pb='sleep']")
+
+  el.addEventListener('click', e => {
+    const b = e.target?.closest?.('button[data-pb]')
+    if (!b) return
+    const act = b.dataset.pb
+    if (act === 'form') {
+      const idx = FORM_CYCLE.indexOf(bus.userForm)
+      bus.userForm = FORM_CYCLE[(idx + 1) % FORM_CYCLE.length]
+      bus.sendSilkMsg?.({ impulse: true })
+      acoustics.play('morph')
+      bus.pushSilk?.()
+      bus.emit()
+    } else if (act === 'core' || act === 'off') {
+      bus.mode = act
+      bus.savePrefs()
+      bus.pushSilk?.()
+      bus.emit()
+    } else if (act === 'grade') {
+      bus.cycleGrade()
+    } else if (act === 'sound') {
+      bus.soundOn = !bus.soundOn
+      bus.savePrefs()
+      if (bus.soundOn) acoustics.play('tick')
+      bus.emit()
+    } else if (act === 'cockpit') {
+      bus.toggleCockpit?.()
+    } else if (act === 'sleep') {
+      bus.enterDormant?.()
+    } else if (act === 'cmd') {
+      bus.openCommandPalette?.()
+    }
+  })
+
+  const sync = () => {
+    const portal = isPortalShell()
+    const blocked = Boolean(document.querySelector("[data-overlay-surface][data-page-surface], [data-slot='dialog-content']"))
+    const vis = portal && bus.skinOn && !isHudWindow() && !bus.dormant && !blocked
+    el.classList.toggle('is-vis', vis)
+    if (!vis) return
+
+    const islandOpen = Boolean(document.getElementById(ISLAND_ID)?.classList.contains('is-open'))
+    el.classList.toggle('is-yielded', islandOpen)
+
+    const surface = getPrimaryChatSurface()
+    if (surface) {
+      const r = surface.getBoundingClientRect()
+      if (r.width >= 260) {
+        el.style.left = `${Math.round(r.left + r.width * 0.5)}px`
+        el.style.top = `${Math.max(10, Math.round(r.top + 8))}px`
+      }
+    }
+
+    const active = bus.thinking || bus.streaming || bus.toolRunning || bus.voiceState !== 'idle' || bus.userForm !== 'idle'
+    el.classList.toggle('is-active', active)
+    const label = bus.toolRunning
+      ? 'TOOL USE'
+      : bus.voiceState === 'speaking'
+        ? 'VOICE · TX'
+        : bus.voiceState === 'thinking'
+          ? 'VOICE · PROC'
+          : bus.voiceState === 'listening'
+            ? 'VOICE · RX'
+            : bus.streaming
+              ? 'SPEAKING'
+              : bus.thinking
+                ? 'THINKING'
+                : FORM_LABELS[bus.userForm] || 'STANDBY'
+    if (stateSpan && stateSpan.textContent !== label) stateSpan.textContent = label
+    const gLabel = bus.grade === 'obsidian' ? 'OBSIDIAN' : bus.grade === 'dim' ? 'DIM' : 'PAPER'
+    if (gradeSpan && gradeSpan.textContent !== gLabel) gradeSpan.textContent = gLabel
+    btnCore?.classList.toggle('is-on', bus.mode === 'core')
+    btnOff?.classList.toggle('is-on', bus.mode === 'off')
+    btnGrade?.classList.toggle('is-on', bus.grade !== 'paper')
+    btnSound?.classList.toggle('is-on', bus.soundOn)
+    btnCockpit?.classList.toggle('is-on', bus.voiceCockpit)
+    btnSleep?.classList.toggle('is-on', bus.dormant)
+  }
+
+  bus.listeners.add(sync)
+  const tm = setInterval(sync, 450)
+  window.addEventListener('resize', sync, { passive: true })
+  sync()
+
+  return () => {
+    clearInterval(tm)
+    bus.listeners.delete(sync)
+    window.removeEventListener('resize', sync)
+    el.remove()
+  }
 }
 
 /* @@TASK-BEGIN — written by tools/build.py from src/task-trail.js */
@@ -12965,6 +13495,7 @@ export default {
     const disposeDormant = mountDormant()
     const disposeDial = mountRadialDial()
     const disposeCockpit = mountVoiceCockpit()
+    const disposePortalBar = mountPortalControlDock()
     let prevIntro = null
     let prevHref = location.href
     let voiceSideRetracted = false
@@ -13080,12 +13611,20 @@ export default {
         }
       }
       let voiceInCallReal = false
-      for (const b of document.querySelectorAll("[data-slot='composer-surface'] button, [data-slot='composer-root'] button")) {
-        const lbl = (b.getAttribute('aria-label') || '').toLowerCase()
-        const btxt = (b.textContent || '').trim().toLowerCase()
-        if (/end (?:voice )?conversation|结束对话|结束语音|结束通话|結束語音|結束對話/.test(lbl) || btxt === '结束' || btxt === 'end') {
-          voiceInCallReal = true
-          break
+      const portalVoiceStrip = document.querySelector("[data-slot='portal-voice-strip'], [data-slot='portal-composer-body'][data-voice-active]")
+      if (portalVoiceStrip) {
+        voiceInCallReal = true
+        if (portalVoiceStrip.hasAttribute('data-speaking')) voiceState = 'speaking'
+        else if (!portalVoiceStrip.hasAttribute('data-muted') && voiceState === 'idle') voiceState = 'listening'
+      }
+      if (!voiceInCallReal) {
+        for (const b of document.querySelectorAll("[data-slot='composer-surface'] button, [data-slot='composer-root'] button")) {
+          const lbl = (b.getAttribute('aria-label') || '').toLowerCase()
+          const btxt = (b.textContent || '').trim().toLowerCase()
+          if (b.classList.contains('portal-voice-end') || /end (?:voice )?conversation|结束对话|结束语音|结束通话|結束語音|結束對話/.test(lbl) || btxt === '结束' || btxt === 'end') {
+            voiceInCallReal = true
+            break
+          }
         }
       }
       if (voiceInCallReal && !prevVoiceInCallReal) ensureAutoSpeakForCall()
@@ -13093,7 +13632,7 @@ export default {
       prevVoiceInCallReal = voiceInCallReal
       const voiceInCall = voiceInCallReal || voiceClickHoldUntil > Date.now()
       const thinking = streaming || toolRunning || responseLoading
-      const introVisible = !hud && Boolean(document.querySelector("[data-slot='aui_intro']"))
+      const introVisible = !hud && isIntroLanding()
 
       if (toolRunning) bus.phase = 'PROCESS'
       else if (streaming || voiceState === 'speaking') bus.phase = 'POWER'
@@ -13172,9 +13711,11 @@ export default {
         return
       }
       const isVoiceConvStart =
-        /start voice|开始语音对话|開始語音對話|语音对话|語音對話/.test(lbl) && !/dictat|听写|聽寫/.test(lbl)
+        btn.classList.contains('portal-composer-talk') ||
+        (/start voice|talk to|开始语音对话|開始語音對話|语音对话|語音對話|与.*对话|和.*对话/.test(lbl) && !/dictat|听写|聽寫/.test(lbl))
       const isDictationStart = /voice dictation|语音听写|語音聽寫/.test(lbl)
       const isVoiceConvEnd =
+        btn.classList.contains('portal-voice-end') ||
         /end (?:voice )?conversation|结束对话|结束语音|结束通话|結束語音|結束對話/.test(lbl) || btxt === '结束' || btxt === 'end'
 
       if (isVoiceConvStart) {
@@ -13274,6 +13815,7 @@ export default {
       disposeDormant()
       disposeDial()
       disposeCockpit()
+      disposePortalBar()
       disposeBoot()
       disposeField()
       disposeReticle()

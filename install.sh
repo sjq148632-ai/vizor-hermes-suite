@@ -9,7 +9,7 @@ DESKTOP_DIR="$HERMES_HOME/desktop-plugins"
 BACKEND_DIR="$HERMES_HOME/plugins"
 
 echo "============================================================"
-echo "  VIZOR HERMES SUITE · INSTALLER (v1.0.1)"
+echo "  VIZOR HERMES SUITE · INSTALLER (v1.1.0 · Hermes 1.0.2+ Portal & Classic)"
 echo "============================================================"
 echo "Target Hermes Home: $HERMES_HOME"
 

@@ -126,6 +126,25 @@ customCSS: |
   background-color: transparent !important;
   }
   #liquid-glass-optics-canvas { display: none !important; }
+  /* Hermes 1.0.2 Portal shell (data-shell="portal") early-paint transparency & landing layout */
+  :root[data-shell='portal'] [data-contrib-shell],
+  :root[data-shell='portal'] [data-tree-group]:not([data-zone-pane='sessions'], [data-zone-pane='files'], [data-zone-pane='review'], [data-zone-pane^='preview-tile'], [data-zone-page]),
+  :root[data-shell='portal'] [data-chat-surface],
+  :root[data-shell='portal'] [data-slot='composer-bounds'],
+  :root[data-shell='portal'] [data-slot='composer-dock'][data-redesigned-composer]:not([data-popped-out])::before,
+  :root[data-shell='portal'] [data-slot='aui_sticky-prompt-edge'] {
+  background: transparent !important;
+  background-color: transparent !important;
+  }
+  :root[data-shell='portal'] [data-chat-landing='true'] [data-slot='composer-dock'][data-redesigned-composer]:not([data-popped-out]) {
+  top: auto !important;
+  bottom: 0 !important;
+  translate: -50% 0 !important;
+  width: min(calc(100% - 2.25rem), 960px) !important;
+  padding-bottom: 1.05rem !important;
+  }
+  :root[data-shell='portal'] .discovery-landing-greeting { display: none !important; }
+  body:not(.vz-boot-fallback) .portal-connecting-stack { opacity: 0 !important; visibility: hidden !important; }
   [data-glass-opaque][class*="z-(--z-connecting)"] {
   background: radial-gradient(ellipse 80% 76% at 50% 50%, #f0f1f3 0%, #e7e8eb 58%, #e3e4e7 100%) !important;
   }

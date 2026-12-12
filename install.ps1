@@ -47,7 +47,7 @@ $BackendPluginsDir = Join-Path $HermesHome "plugins"
 
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor DarkRed
-Write-Host "  VIZOR HERMES SUITE · INSTALLER (v1.0.1)" -ForegroundColor White
+Write-Host "  VIZOR HERMES SUITE · INSTALLER (v1.1.0 · Hermes 1.0.2+ Portal & Classic)" -ForegroundColor White
 Write-Host "============================================================" -ForegroundColor DarkRed
 Write-Host "Target Hermes Home : $HermesHome" -ForegroundColor Cyan
 

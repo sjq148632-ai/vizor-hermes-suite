@@ -2,6 +2,16 @@
 
 All notable changes to **VIZOR Hermes Suite** will be documented in this file.
 
+## [1.1.0] - 2026-12-12
+
+### Added & Fixed — Full Hermes Desktop 1.0.2+ ("Portal") Adaptation
+- **Portal Transparent Canvas (`data-shell='portal'`)**: Cleared opaque Portal artwork/panel veils (`[data-contrib-shell]`, chat `[data-tree-group]`, `[data-chat-surface]`, `[data-slot='composer-bounds']`, and docked composer floor) in both `skins/vizor-neural.yaml` and `vizor-neural/plugin.js` so the real-time WebGL2 3D Möbius Glass Core and optical dot field shine through cleanly while keeping settings/overlay pages and side panes opaque and readable.
+- **Portal Landing Stage Detection (`isIntroLanding`)**: Added support for Portal's `[data-chat-landing='true']` empty state (in addition to Classic `[data-slot='aui_intro']`) so dual flank telemetry panels, `TOPOLOGY LOCKED` hero HUD, 3D core orbit/morph, dormant clock, and radial dial activate properly in Hermes 1.0.2+.
+- **Bottom-Anchored Chamfered Portal Composer**: Anchored Portal's centered landing composer cleanly to the bottom below the 3D core, hid `.discovery-landing-greeting`, removed the rainbow `.portal-composer-edge` bar, and restyled `[data-portal-composer]` + `.portal-composer-send / .portal-composer-talk / .portal-composer-stop` into VIZOR's Leica chamfered bar across Paper, Dim, and Obsidian grades.
+- **Floating Portal Control Bar (`#vizor-portal-bar`)**: Because Hermes 1.0.2 Portal parks Classic's `titleBar.center`, added a sleek floating Leica top control strip centered over `[data-chat-surface]` (form cycler, `CORE/OFF`, `PAPER/DIM/OBSIDIAN` grade switcher, acoustics, voice cockpit, dormant sleep, `⌘K`) that automatically yields when the Dynamic Mission Island is live.
+- **Portal Optical Grade Tokens**: Mapped `--portal-*` surface, text, border, sidebar, rail, composer, and brand accent tokens for Paper (Leica Crimson `#8e0a18`), Dim, and Obsidian (`#0c0e13` / `#eef2f8` / `#e04a3a`) modes.
+- **Portal Voice Conversation & Auto-TTS Bridge**: Added native recognition of `.portal-composer-talk`, `.portal-voice-end`, and `[data-slot='portal-voice-strip']` (`data-speaking` / `data-muted`) for live voice HUD state and automatic TTS reply speech.
+
 ## [1.0.1] - 2026-12-12
 
 ### Fixed

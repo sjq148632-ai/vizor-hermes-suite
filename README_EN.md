@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-8e0a18.svg)](./LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-22262e.svg)](#quick-start)
-[![Hermes Desktop](https://img.shields.io/badge/Hermes-Desktop%20Plugins-141619.svg)](https://github.com/NousResearch/hermes-agent)
+[![Hermes Desktop](https://img.shields.io/badge/Hermes%20Desktop-1.0.2%20Portal%20%26%20Classic-141619.svg)](https://github.com/NousResearch/hermes-agent)
 [![WebGL2](https://img.shields.io/badge/Core-WebGL2%203D%20Glass-8e0a18.svg)](#highlights)
 
 [简体中文](./README.md) · **English** · [Voice Architecture](./docs/VOICE_ARCHITECTURE.md) · [Changelog](./CHANGELOG.md)
@@ -69,7 +69,7 @@
 
 The installer copies `skins/vizor-neural.yaml` (required to inject `--vizor-skin: 1` and base theme styles), installs both desktop plugins + the voice backend plugin + fonts, and activates `vizor-neural` in `config.yaml` and `ui-preferences.json`.
 
-> **Important**: **Fully quit and relaunch Hermes Desktop** (on Windows, exit from the system tray icon too) so Electron loads `skins/vizor-neural.yaml` on boot. If the boot animation plays but the theme UI is missing, make sure you are on `v1.0.1+` and select **`vizor-neural`** under **Settings → Appearance → Theme**.
+> **Important**: **Fully quit and relaunch Hermes Desktop** (on Windows, exit from the system tray icon too) so Electron loads `skins/vizor-neural.yaml` on boot. **`v1.1.0+`** natively supports both the **Hermes 1.0.2+ Portal shell** (`data-shell='portal'`) and Classic shell. If the boot animation plays but the theme UI is missing, make sure you are on `v1.1.0+` and select **`vizor-neural`** under **Settings → Appearance → Theme**.
 
 > **Fonts included**: Full **Bourgeois** display family, **HarmonyOS Sans SC** (`Regular / Medium / Bold`), and **JetBrains Mono** are bundled under [`fonts/`](./fonts/README.md) and installed automatically by the installer scripts.
 

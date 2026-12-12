@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-8e0a18.svg)](./LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-22262e.svg)](#快速安装)
-[![Hermes Desktop](https://img.shields.io/badge/Hermes-Desktop%20Plugins-141619.svg)](https://github.com/NousResearch/hermes-agent)
+[![Hermes Desktop](https://img.shields.io/badge/Hermes%20Desktop-1.0.2%20Portal%20%26%20Classic-141619.svg)](https://github.com/NousResearch/hermes-agent)
 [![WebGL2](https://img.shields.io/badge/Core-WebGL2%203D%20Glass-8e0a18.svg)](#核心特性)
 
 **简体中文** · [English](./README_EN.md) · [语音架构文档](./docs/VOICE_ARCHITECTURE.md) · [更新日志](./CHANGELOG.md)
@@ -109,10 +109,8 @@ vizor-hermes-suite/
 
 > **重要**：安装完成后请**完全退出并重新打开 Hermes Desktop**（Windows 需在右下角系统托盘右键彻底退出后重开），确保皮肤与桌面插件同时生效。
 >
-> 如果启动动画正常但主题界面未生效，请检查：
-> 1. 确认使用的是 `v1.0.1+` 安装包并重新运行 `一键安装.bat`；
-> 2. 在 Hermes Desktop **设置 → 外观（Appearance）→ 主题** 中确认已选中 **`vizor-neural`**；
-> 3. 再按一次 `Ctrl + K`（macOS 为 `Cmd + K`）→ `Reload desktop plugins`。
+> - **完整兼容 Hermes Desktop `1.0.2+` 全新 Portal 界面与 Classic 经典界面**：在 Portal 模式下自动穿透背景显示 3D 核心、底部锁定切角输入框、顶部弹出浮窗光学控制条（可切换形态 / `Paper / Dim / Obsidian` 色阶 / 语音座舱 / 休眠时钟）。
+> - 如果启动动画正常但主题界面未生效，请确认下载的是 **`v1.1.0+`** 安装包，重新运行 `一键安装.bat`，并在 Hermes **设置 → 外观（Appearance）→ 主题** 确认已选中 **`vizor-neural`** 后重启客户端。
 
 ### 第二步：启用全双工语音（可选）
 

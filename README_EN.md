@@ -56,7 +56,7 @@
 
 ## Quick Start
 
-### 1. Install Plugins
+### 1. Install & Activate Skin + Plugins
 
 - **Windows**: Double-click `一键安装.bat`, or run in PowerShell:
   ```powershell
@@ -67,7 +67,9 @@
   chmod +x ./install.sh && ./install.sh
   ```
 
-Then press **`Ctrl+K` (or `Cmd+K`) → `Reload desktop plugins`** in Hermes Desktop.
+The installer copies `skins/vizor-neural.yaml` (required to inject `--vizor-skin: 1` and base theme styles), installs both desktop plugins + the voice backend plugin + fonts, and activates `vizor-neural` in `config.yaml` and `ui-preferences.json`.
+
+> **Important**: **Fully quit and relaunch Hermes Desktop** (on Windows, exit from the system tray icon too) so Electron loads `skins/vizor-neural.yaml` on boot. If the boot animation plays but the theme UI is missing, make sure you are on `v1.0.1+` and select **`vizor-neural`** under **Settings → Appearance → Theme**.
 
 > **Fonts included**: Full **Bourgeois** display family, **HarmonyOS Sans SC** (`Regular / Medium / Bold`), and **JetBrains Mono** are bundled under [`fonts/`](./fonts/README.md) and installed automatically by the installer scripts.
 

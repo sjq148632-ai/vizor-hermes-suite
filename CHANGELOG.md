@@ -2,6 +2,12 @@
 
 All notable changes to **VIZOR Hermes Suite** will be documented in this file.
 
+## [1.0.1] - 2026-12-12
+
+### Fixed
+- **Missing core skin file (`skins/vizor-neural.yaml`)**: `vizor-neural` desktop plugin requires `skins/vizor-neural.yaml` (which sets `--vizor-skin: 1` and base theme CSS variables) to activate. Without it, `vizor-boot-screen` played normally while the main theme UI remained inactive.
+- **Installer auto-activation**: Updated `install.ps1` and `install.sh` to copy `skins/vizor-neural.yaml` into `<HERMES_HOME>/skins/`, automatically set `display.skin: vizor-neural` in `config.yaml` (with backup), and activate `hermes-desktop-theme-v2: "vizor-neural"` in `ui-preferences.json` (UTF-8 without BOM).
+
 ## [1.0.0] - 2026-12-11
 
 ### Added

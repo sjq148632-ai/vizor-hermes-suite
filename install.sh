@@ -4,15 +4,19 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HERMES_HOME="${HERMES_HOME:-$HOME/.hermes}"
 
+SKINS_DIR="$HERMES_HOME/skins"
 DESKTOP_DIR="$HERMES_HOME/desktop-plugins"
 BACKEND_DIR="$HERMES_HOME/plugins"
 
 echo "============================================================"
-echo "  VIZOR HERMES SUITE · INSTALLER"
+echo "  VIZOR HERMES SUITE · INSTALLER (v1.0.1)"
 echo "============================================================"
 echo "Target Hermes Home: $HERMES_HOME"
 
-mkdir -p "$DESKTOP_DIR/vizor-neural" "$DESKTOP_DIR/vizor-boot-screen" "$BACKEND_DIR/jingzhao-voice"
+mkdir -p "$SKINS_DIR" "$DESKTOP_DIR/vizor-neural" "$DESKTOP_DIR/vizor-boot-screen" "$BACKEND_DIR/jingzhao-voice"
+
+cp -f "$REPO_ROOT/skins/vizor-neural.yaml" "$SKINS_DIR/vizor-neural.yaml"
+echo "[OK] Installed skin: skins/vizor-neural.yaml"
 
 cp -f "$REPO_ROOT/desktop-plugins/vizor-neural/plugin.js" "$DESKTOP_DIR/vizor-neural/plugin.js"
 echo "[OK] Installed desktop plugin: vizor-neural"
@@ -24,6 +28,76 @@ for f in plugin.yaml __init__.py sensevoice_worker.py hotwords.json requirements
   cp -f "$REPO_ROOT/backend-plugins/jingzhao-voice/$f" "$BACKEND_DIR/jingzhao-voice/$f"
 done
 echo "[OK] Installed backend plugin: jingzhao-voice"
+
+# Activate display.skin: vizor-neural in config.yaml and ui-preferences.json via python3 if available
+if command -v python3 >/dev/null 2>&1; then
+  python3 - "$HERMES_HOME" <<'PY'
+import json, pathlib, re, shutil, sys
+
+home = pathlib.Path(sys.argv[1])
+
+# 1. config.yaml -> display.skin: vizor-neural
+cfg = home / "config.yaml"
+if cfg.exists():
+    bak = home / "config.yaml.bak-before-vizor-neural"
+    if not bak.exists():
+        shutil.copy2(cfg, bak)
+    lines = cfg.read_text(encoding="utf-8").splitlines()
+    out, in_disp, found_disp, set_skin = [], False, False, False
+    for line in lines:
+        if re.match(r"^display\s*:\s*(#.*)?$", line):
+            in_disp, found_disp = True, True
+            out.append(line)
+            continue
+        if in_disp and re.match(r"^\S", line) and not line.startswith("#"):
+            if not set_skin:
+                out.append("  skin: vizor-neural")
+                set_skin = True
+            in_disp = False
+        m = re.match(r"^(\s+)skin\s*:", line) if in_disp else None
+        if m:
+            out.append(f"{m.group(1)}skin: vizor-neural")
+            set_skin = True
+            continue
+        out.append(line)
+    if in_disp and not set_skin:
+        out.append("  skin: vizor-neural")
+    if not found_disp:
+        out += ["", "display:", "  skin: vizor-neural"]
+    cfg.write_text("\n".join(out) + "\n", encoding="utf-8")
+else:
+    cfg.write_text("display:\n  skin: vizor-neural\n", encoding="utf-8")
+print("[OK] Activated display.skin: vizor-neural in config.yaml")
+
+# 2. ui-preferences.json -> hermes-desktop-theme-v2: vizor-neural
+pref = home / "ui-preferences.json"
+try:
+    if pref.exists():
+        bak = home / "ui-preferences.json.bak-before-vizor-neural"
+        if not bak.exists():
+            shutil.copy2(pref, bak)
+        data = json.loads(pref.read_text(encoding="utf-8"))
+        if not isinstance(data.get("values"), dict):
+            data["values"] = {}
+        data["values"]["hermes-desktop-theme-v2"] = "vizor-neural"
+        data["values"].setdefault("hermes-desktop-mode-v1", "light")
+        if isinstance(data.get("revision"), int):
+            data["revision"] += 1
+    else:
+        data = {
+            "version": 1,
+            "revision": 1,
+            "values": {
+                "hermes-desktop-theme-v2": "vizor-neural",
+                "hermes-desktop-mode-v1": "light",
+            },
+        }
+    pref.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print("[OK] Activated hermes-desktop-theme-v2: vizor-neural in ui-preferences.json")
+except Exception as e:
+    print(f"[WARN] Could not auto-update ui-preferences.json ({e}). Select 'vizor-neural' in Settings -> Appearance.")
+PY
+fi
 
 if [ -d "$REPO_ROOT/fonts" ]; then
   if [ "$(uname -s)" = "Darwin" ]; then
@@ -39,5 +113,6 @@ fi
 
 echo ""
 echo "Done! Next steps:"
-echo "  1. Press Cmd/Ctrl+K in Hermes Desktop -> 'Reload desktop plugins'."
-echo "  2. For full-duplex voice, see config/hermes-voice.example.yaml and docs/VOICE_ARCHITECTURE.md."
+echo "  1. Fully quit and relaunch Hermes Desktop so skins/vizor-neural.yaml and desktop plugins both activate."
+echo "  2. If not switched automatically, open Hermes Settings -> Appearance -> Theme and select 'vizor-neural'."
+echo "  3. For full-duplex voice, see config/hermes-voice.example.yaml and docs/VOICE_ARCHITECTURE.md."

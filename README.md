@@ -62,8 +62,10 @@
 
 ```text
 vizor-hermes-suite/
+├── skins/
+│   └── vizor-neural.yaml       # ★ VIZOR 核心皮肤定义（必须安装，注入 --vizor-skin: 1 与底层样式）
 ├── desktop-plugins/
-│   ├── vizor-neural/           # VIZOR 主主题插件
+│   ├── vizor-neural/           # VIZOR 主主题伴生插件（3D 核心 / 侧边栏 / 灵动岛 / 暗室对比度）
 │   └── vizor-boot-screen/      # VIZOR 开机简报动画插件
 ├── backend-plugins/
 │   └── jingzhao-voice/         # 全双工语音后端插件 (SenseVoice STT + MiniMax TTS)
@@ -79,9 +81,9 @@ vizor-hermes-suite/
 │   └── setup-sensevoice.ps1    # Windows 一键搭建 SenseVoice 独立环境与模型下载
 ├── docs/
 │   └── VOICE_ARCHITECTURE.md   # 全双工语音架构设计说明
-├── install.ps1                 # Windows 一键安装脚本（插件 + 字体）
+├── install.ps1                 # Windows 一键安装脚本（皮肤 + 插件 + 字体 + 自动激活）
 ├── 一键安装.bat                 # Windows 双击安装入口
-├── install.sh                  # macOS / Linux 一键安装脚本（插件 + 字体）
+├── install.sh                  # macOS / Linux 一键安装脚本（皮肤 + 插件 + 字体 + 自动激活）
 └── LICENSE                     # MIT
 ```
 
@@ -89,7 +91,7 @@ vizor-hermes-suite/
 
 ## 快速安装
 
-### 第一步：安装插件
+### 第一步：安装并激活主题与插件
 
 - **Windows**：双击 `一键安装.bat`，或在 PowerShell 中运行：
   ```powershell
@@ -100,7 +102,17 @@ vizor-hermes-suite/
   chmod +x ./install.sh && ./install.sh
   ```
 
-安装完成后，在 **Hermes Desktop** 中按 **`Ctrl + K`（macOS 为 `Cmd + K`）→ `Reload desktop plugins`** 即可立即启用主题与启动动画。
+安装脚本会自动完成：
+1. 安装核心皮肤 `skins/vizor-neural.yaml` 并写入 `config.yaml`（`display.skin: vizor-neural`）与 `ui-preferences.json`；
+2. 安装桌面插件 `vizor-neural` 与 `vizor-boot-screen`；
+3. 安装后端语音插件 `jingzhao-voice` 与配套字体（`Bourgeois` + `HarmonyOS Sans SC`）。
+
+> **重要**：安装完成后请**完全退出并重新打开 Hermes Desktop**（Windows 需在右下角系统托盘右键彻底退出后重开），确保皮肤与桌面插件同时生效。
+>
+> 如果启动动画正常但主题界面未生效，请检查：
+> 1. 确认使用的是 `v1.0.1+` 安装包并重新运行 `一键安装.bat`；
+> 2. 在 Hermes Desktop **设置 → 外观（Appearance）→ 主题** 中确认已选中 **`vizor-neural`**；
+> 3. 再按一次 `Ctrl + K`（macOS 为 `Cmd + K`）→ `Reload desktop plugins`。
 
 ### 第二步：启用全双工语音（可选）
 

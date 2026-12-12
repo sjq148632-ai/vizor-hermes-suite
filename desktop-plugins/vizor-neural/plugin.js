@@ -540,7 +540,7 @@ const bus = {
   soundOn: false, // Pure Web Audio micro-acoustics, strictly muted by default
   focusMode: false, // Calms sidebar chrome for deep writing/reading focus
   userForm: 'idle', // 'idle' | 'thinking' (crown) | 'halo' | 'infinity' (∞)
-  grade: 'paper', // 'paper' | 'dim' | 'obsidian'
+  grade: 'obsidian', // 'obsidian' | 'paper' | 'dim' (default obsidian darkroom on fresh install)
   silkYaw: 0, // accumulated drag azimuth in degrees for optical aperture sync
   gain: 94,
   gainCalibratedV29: true,

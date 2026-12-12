@@ -9,7 +9,7 @@ DESKTOP_DIR="$HERMES_HOME/desktop-plugins"
 BACKEND_DIR="$HERMES_HOME/plugins"
 
 echo "============================================================"
-echo "  VIZOR HERMES SUITE · INSTALLER (v1.1.0 · Hermes 1.0.2+ Portal & Classic)"
+echo "  VIZOR HERMES SUITE · INSTALLER (v1.1.1)"
 echo "============================================================"
 echo "Target Hermes Home: $HERMES_HOME"
 
@@ -69,33 +69,43 @@ else:
     cfg.write_text("display:\n  skin: vizor-neural\n", encoding="utf-8")
 print("[OK] Activated display.skin: vizor-neural in config.yaml")
 
-# 2. ui-preferences.json -> hermes-desktop-theme-v2: vizor-neural
+# 2. ui-preferences.json -> exact Hermes 1.0.2 Classic VIZOR layout + skin
 pref = home / "ui-preferences.json"
+guidance = '{"firstTimeSplash":"not_applicable","renameSplash":"seen"}'
 try:
     if pref.exists():
         bak = home / "ui-preferences.json.bak-before-vizor-neural"
         if not bak.exists():
             shutil.copy2(pref, bak)
         data = json.loads(pref.read_text(encoding="utf-8"))
+        data.setdefault("version", 1)
+        if not data.get("generation"):
+            data["generation"] = "vizor-suite-v1"
         if not isinstance(data.get("values"), dict):
             data["values"] = {}
         data["values"]["hermes-desktop-theme-v2"] = "vizor-neural"
-        data["values"].setdefault("hermes-desktop-mode-v1", "light")
-        if isinstance(data.get("revision"), int):
-            data["revision"] += 1
+        data["values"]["hermes-desktop-mode-v1"] = "light"
+        data["values"]["hermes.desktop.agentShell.v1"] = "false"
+        data["values"]["hermes.desktop.hideThreadTimeline"] = "true"
+        data["values"].setdefault("hermes.desktop.guidance.v1", guidance)
+        data["revision"] = (data["revision"] + 5) if isinstance(data.get("revision"), int) else 1
     else:
         data = {
             "version": 1,
+            "generation": "vizor-suite-v1",
             "revision": 1,
             "values": {
                 "hermes-desktop-theme-v2": "vizor-neural",
                 "hermes-desktop-mode-v1": "light",
+                "hermes.desktop.agentShell.v1": "false",
+                "hermes.desktop.hideThreadTimeline": "true",
+                "hermes.desktop.guidance.v1": guidance,
             },
         }
     pref.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print("[OK] Activated hermes-desktop-theme-v2: vizor-neural in ui-preferences.json")
+    print("[OK] Activated vizor-neural skin & Classic cockpit layout in ui-preferences.json")
 except Exception as e:
-    print(f"[WARN] Could not auto-update ui-preferences.json ({e}). Select 'vizor-neural' in Settings -> Appearance.")
+    print(f"[WARN] Could not auto-update ui-preferences.json ({e}).")
 PY
 fi
 
@@ -114,5 +124,5 @@ fi
 echo ""
 echo "Done! Next steps:"
 echo "  1. Fully quit and relaunch Hermes Desktop so skins/vizor-neural.yaml and desktop plugins both activate."
-echo "  2. If not switched automatically, open Hermes Settings -> Appearance -> Theme and select 'vizor-neural'."
+echo "  2. Default grade is Obsidian darkroom; press Ctrl/Cmd+Alt+G or click the top-bar circle icon to switch Paper / Dim / Obsidian."
 echo "  3. For full-duplex voice, see config/hermes-voice.example.yaml and docs/VOICE_ARCHITECTURE.md."

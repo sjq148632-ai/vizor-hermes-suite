@@ -69,7 +69,7 @@
 
 The installer copies `skins/vizor-neural.yaml` (required to inject `--vizor-skin: 1` and base theme styles), installs both desktop plugins + the voice backend plugin + fonts, and activates `vizor-neural` in `config.yaml` and `ui-preferences.json`.
 
-> **Important**: **Fully quit and relaunch Hermes Desktop** (on Windows, exit from the system tray icon too) so Electron loads `skins/vizor-neural.yaml` on boot. **`v1.1.0+`** natively supports both the **Hermes 1.0.2+ Portal shell** (`data-shell='portal'`) and Classic shell. If the boot animation plays but the theme UI is missing, make sure you are on `v1.1.0+` and select **`vizor-neural`** under **Settings → Appearance → Theme**.
+> **Important**: **Fully quit and relaunch Hermes Desktop** (on Windows, exit from the system tray icon too) so Electron loads `skins/vizor-neural.yaml` on boot. **`v1.1.1+`** automatically activates the skin, locks the exact full-cockpit layout on Hermes `1.0.2+` (with Portal mode also supported via `-KeepPortalShell` or Settings), and opens directly into the **Obsidian** darkroom grade (`Ctrl+Alt+G` cycles `Obsidian / Paper / Dim`).
 
 > **Fonts included**: Full **Bourgeois** display family, **HarmonyOS Sans SC** (`Regular / Medium / Bold`), and **JetBrains Mono** are bundled under [`fonts/`](./fonts/README.md) and installed automatically by the installer scripts.
 

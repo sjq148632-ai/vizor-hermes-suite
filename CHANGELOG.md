@@ -2,6 +2,13 @@
 
 All notable changes to **VIZOR Hermes Suite** will be documented in this file.
 
+## [1.1.1] - 2026-12-12
+
+### Added & Fixed — 100% Pixel-Exact Fresh Install Parity on Hermes 1.0.2+
+- **Default to Obsidian Darkroom**: Fresh installs of `vizor-neural` now open directly into the Obsidian darkroom crimson 3D Möbius cockpit (matching the hero preview); click the top-bar circle icon or press `Ctrl+Alt+G` anytime to switch between `OBSIDIAN`, `PAPER`, and `DIM`.
+- **Auto-Lock Classic VIZOR Cockpit on Hermes 1.0.2+**: `install.ps1` and `install.sh` now write the full `electron/ui-preferences.ts` on-disk contract (`version`, `generation`, bumped `revision`, `hermes-desktop-theme-v2: "vizor-neural"`, `hermes-desktop-mode-v1: "light"`, `hermes.desktop.agentShell.v1: "false"`, `hermes.desktop.hideThreadTimeline: "true"`, and `hermes.desktop.guidance.v1`) so fresh Hermes `1.0.2+` installs immediately match the exact full-cockpit layout (while Portal mode remains fully supported if toggled on later, or via `-KeepPortalShell`).
+- **Multi-Home Windows Installer**: `install.ps1` now automatically installs into all existing Windows Hermes home folders (`%LOCALAPPDATA%\hermes` and `%USERPROFILE%\.hermes`) and warns if Hermes Desktop is currently running so users remember to fully exit from the system tray and relaunch.
+
 ## [1.1.0] - 2026-12-12
 
 ### Added & Fixed — Full Hermes Desktop 1.0.2+ ("Portal") Adaptation
